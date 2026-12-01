@@ -258,7 +258,7 @@ const acciones = {
     } else if (cfg.adminHash) {
       if (hash(pin, cfg.secreto) !== cfg.adminHash) throw new Fallo("Clave incorrecta", 401);
     } else {
-      if (!/^\d{6,10}$/.test(pin)) throw new Fallo("Cree una clave de 6 a 10 números");
+      if (pin.length < 6) throw new Fallo("Cree una clave de al menos 6 caracteres");
       cfg.adminHash = hash(pin, cfg.secreto);
       await s.setJSON("config", cfg);
     }
