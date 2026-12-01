@@ -1,6 +1,6 @@
 // App Admin (Yorjan) — Vacunación Bajo Cauca · Vibras Positivas HM
 const A = { tok: (() => { try { return localStorage.getItem("adminToken"); } catch { return null; } })(), d: null, tab: "resumen" };
-const FOTOS_PROD = ["jeringa", "repuesto", "agujas", "frascos", "frio", "bio", "marca", "hero1"];
+const FOTOS_PROD = ["partes/lamina-metalflex", "partes/lamina-flex", ...Array.from({ length: 19 }, (_, i) => "partes/metalflex-" + (i + 1)), ...Array.from({ length: 9 }, (_, i) => "partes/flex-" + (i + 1))];
 const ESTADOS_PED = ["pendiente", "aprobado", "despachado", "entregado", "rechazado", "cancelado"];
 
 async function adm(accion, datos = {}) {
@@ -88,7 +88,7 @@ function tarjetaPedido(p) {
   return `<div class="pedido" id="ped-${p.id}">
     <div class="cab"><div><h3>${esc(p.vacunador)}</h3><small class="sub">${esc([p.municipio, p.vereda].filter(Boolean).join(" · "))} · ${fecha(p.creado)}</small></div>
       <div class="mini">${p.urgencia === "urgente" ? `<span class="pill p-urgente">${t("urgente")}</span>` : ""}<span class="pill p-${p.estado}">${est(p.estado)}</span></div></div>
-    <div class="items">${p.items.map((i) => { const pr = prod(i.id); return `<div><span>${esc(i.nombre)} <small class="sub">(${t("hay")} ${pr ? pr.stock : 0})</small></span>
+    <div class="items">${p.items.map((i) => { const pr = prod(i.id); return `<div><span>${esc(i.nombre)}${i.ref ? " · Ref. " + esc(i.ref) : ""} <small class="sub">(${t("hay")} ${pr ? pr.stock : 0})</small></span>
       ${puedeDesp ? `<span class="ent"><input type="number" min="0" max="${i.cantidad}" value="${Math.min(i.cantidad, pr ? pr.stock : 0)}" data-ent="${p.id}|${i.id}"> / ${i.cantidad}</span>` : `<b>${["despachado", "entregado"].includes(p.estado) ? i.entregado + " / " : ""}${i.cantidad} ${esc(i.unidad)}</b>`}</div>`; }).join("")}</div>
     ${p.entrega ? `<div class="sub" style="margin:0">${t("entregaEn")}: <b>${esc(p.entrega)}</b></div>` : ""}
     ${p.nota ? `<div class="aviso-card"><small>${t("notaVac")}</small><p>${esc(p.nota)}</p></div>` : ""}
@@ -124,10 +124,10 @@ async function cambiarEstado(id, estado) {
 // ---------- inventario ----------
 function pintarInventario() {
   const q = $("#inv-txt").value.toLowerCase();
-  const lista = A.d.inventario.filter((p) => !q || (p.nombre + " " + p.categoria).toLowerCase().includes(q));
+  const lista = A.d.inventario.filter((p) => !q || (p.nombre + " " + p.categoria + " " + (p.ref || "")).toLowerCase().includes(q));
   $("#tabla-inv").innerHTML = `<tr><th>${t("producto")}</th><th>${t("categoria")}</th><th>${t("existencia")}</th><th>${t("minimo")}</th><th>${t("acciones")}</th></tr>` +
     lista.map((p) => `<tr class="${p.stock <= p.minimo ? "bajo" : ""}" style="${p.activo ? "" : "opacity:.5"}">
-      <td><b>${esc(p.nombre)}</b><br><small class="sub">${esc(p.unidad)}${p.retornable ? " · " + t("retornable") : ""}${p.activo ? "" : " · " + t("oculto")}</small></td>
+      <td><b>${esc(p.nombre)}</b><br><small class="sub">${p.ref ? "Ref. " + esc(p.ref) + (p.pieza ? " · " + t("pieza") + " " + esc(p.pieza) : "") + " · " : ""}${esc(p.unidad)}${p.retornable ? " · " + t("retornable") : ""}${p.activo ? "" : " · " + t("oculto")}</small></td>
       <td>${esc(p.categoria)}</td><td><b style="font-size:1.25rem">${p.stock}</b></td><td>${p.minimo}</td>
       <td><div class="mini"><button class="btn chico lima" data-mov="${p.id}|entrada">${t("entrada")}</button><button class="btn chico linea" data-mov="${p.id}|salida">${t("salida")}</button><button class="btn chico linea" data-mov="${p.id}|ajuste">${t("ajustar")}</button><button class="btn chico" data-editar="${p.id}">${t("editar")}</button></div></td></tr>`).join("");
   $("#tabla-mov").innerHTML = `<tr><th>${t("fecha")}</th><th>${t("producto")}</th><th>${t("tipo")}</th><th>${t("cantidad")}</th><th>${t("queda")}</th><th>${t("nota")}</th></tr>` +
@@ -141,13 +141,14 @@ async function moverStock(id, tipo) {
   try { await adm("admin_stock", { id, tipo, cantidad: +c, nota }); aviso(t("guardado")); cargar(true); } catch (e) { aviso(e.message, "error"); }
 }
 function formProducto(id) {
-  const p = id ? prod(id) : { nombre: "", categoria: "", unidad: "unidad", minimo: 0, retornable: false, foto: "repuesto", activo: true };
+  const p = id ? prod(id) : { nombre: "", categoria: "", unidad: "unidad", ref: "", pieza: "", minimo: 0, retornable: false, foto: "partes/lamina-metalflex", activo: true };
   const cats = [...new Set(A.d.inventario.map((x) => x.categoria))];
   $("#hoja").innerHTML = `<button class="cerrar" data-cerrar>${t("cerrar")}</button><h2>${id ? t("editar") : t("nuevoProd")}</h2>
     <form id="f-prod">
       <label>${t("producto")}</label><input name="nombre" value="${esc(p.nombre)}" required>
       <div class="fila"><div><label>${t("categoria")}</label><input name="categoria" list="l-cats" value="${esc(p.categoria)}"><datalist id="l-cats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div>
       <div><label>${t("unidad")}</label><input name="unidad" value="${esc(p.unidad)}"></div></div>
+      <div class="fila"><div><label>${t("ref")}</label><input name="ref" value="${esc(p.ref || "")}"></div><div><label>${t("pieza")}</label><input name="pieza" value="${esc(p.pieza || "")}"></div></div>
       <div class="fila"><div><label>${t("minimo")}</label><input name="minimo" type="number" min="0" value="${p.minimo}"></div>
       ${id ? "" : `<div><label>${t("stockInicial")}</label><input name="stock" type="number" min="0" value="0"></div>`}</div>
       <label>${t("foto")}</label><div class="grid g4" id="sel-foto">${FOTOS_PROD.map((f) => `<label style="margin:0;cursor:pointer"><input type="radio" name="foto" value="${f}" ${p.foto === f ? "checked" : ""} style="width:auto"> ${img(f, f, "")}</label>`).join("")}</div>
@@ -161,7 +162,7 @@ function formProducto(id) {
   $("#f-prod").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
-    const producto = { id, nombre: f.nombre.value, categoria: f.categoria.value, unidad: f.unidad.value, minimo: +f.minimo.value, stock: f.stock ? +f.stock.value : undefined, foto: (f.querySelector("input[name=foto]:checked") || {}).value, retornable: f.retornable.checked, activo: f.activo.checked };
+    const producto = { id, nombre: f.nombre.value, categoria: f.categoria.value, unidad: f.unidad.value, ref: f.ref.value, pieza: f.pieza.value, minimo: +f.minimo.value, stock: f.stock ? +f.stock.value : undefined, foto: (f.querySelector("input[name=foto]:checked") || {}).value, retornable: f.retornable.checked, activo: f.activo.checked };
     try { await adm("admin_prod_guardar", { producto }); $("#velo").classList.remove("on"); aviso(t("guardado")); cargar(true); } catch (x) { aviso(x.message, "error"); }
   });
 }
@@ -248,9 +249,9 @@ document.addEventListener("click", async (e) => {
     case "nuevo-prod": return formProducto(null);
     case "salir": return salir();
     case "compartir": return window.open(wa("", t("waInvita", { u: location.origin + "/" })), "_blank");
-    case "csv-ped": return csv("pedidos", [["Pedido", "Fecha", "Vacunador", "Cédula", "Celular", "Municipio", "Vereda", "Producto", "Pedido", "Entregado", "Unidad", "Urgencia", "Estado", "Entrega", "Nota"],
-      ...A.d.pedidos.flatMap((p) => p.items.map((i) => [p.id, fecha(p.creado), p.vacunador, p.vacunadorId, p.celular, p.municipio, p.vereda, i.nombre, i.cantidad, i.entregado, i.unidad, p.urgencia, est(p.estado), p.entrega, p.nota]))]);
-    case "csv-inv": return csv("inventario", [["Producto", "Categoría", "Unidad", "Existencia", "Mínimo", "Retornable"], ...A.d.inventario.map((p) => [p.nombre, p.categoria, p.unidad, p.stock, p.minimo, p.retornable ? "Sí" : "No"])]);
+    case "csv-ped": return csv("pedidos", [["Pedido", "Fecha", "Vacunador", "Cédula", "Celular", "Municipio", "Vereda", "Ref.", "Producto", "Pedido", "Entregado", "Unidad", "Urgencia", "Estado", "Entrega", "Nota"],
+      ...A.d.pedidos.flatMap((p) => p.items.map((i) => [p.id, fecha(p.creado), p.vacunador, p.vacunadorId, p.celular, p.municipio, p.vereda, i.ref || "", i.nombre, i.cantidad, i.entregado, i.unidad, p.urgencia, est(p.estado), p.entrega, p.nota]))]);
+    case "csv-inv": return csv("inventario", [["Ref.", "Pieza", "Producto", "Categoría", "Unidad", "Existencia", "Mínimo", "Retornable"], ...A.d.inventario.map((p) => [p.ref || "", p.pieza || "", p.nombre, p.categoria, p.unidad, p.stock, p.minimo, p.retornable ? "Sí" : "No"])]);
     case "csv-vac": return csv("vacunadores", [["Nombre", "Cédula", "Celular", "Municipio", "Vereda", "Certificado", "Estado", "Registro", "Equipos a cargo"],
       ...A.d.vacunadores.map((v) => [v.nombre, v.cedula, v.celular, v.municipio, v.vereda, v.certificado, est(v.estado), fecha(v.creado), Object.entries(v.equipos || {}).filter(([, n]) => n).map(([id, n]) => n + " " + (prod(id)?.nombre || id)).join(", ")])]);
   }

@@ -202,3 +202,10 @@ section.vista.on{display:block}
 .pie a{color:var(--gris)}
 .oculto{display:none!important}
 .cargando{opacity:.6;pointer-events:none}
+
+.lamina{display:block;background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sombra);text-decoration:none;transition:transform .2s}
+.lamina:hover{transform:translateY(-3px)}
+.lamina img{width:100%;height:220px;object-fit:contain;background:#fff;display:block}
+.lamina span{display:block;padding:10px 14px;background:var(--verde);color:#fff;font-weight:700}
+.prod .ft{background:#fff}
+.prod .ft img{object-fit:contain}

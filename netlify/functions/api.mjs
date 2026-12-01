@@ -49,101 +49,73 @@ const num = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) 
 class Fallo extends Error { constructor(m, c = 400) { super(m); this.code = c; } }
 
 // ---------- datos base ----------
-// Catálogo de lo que usa un vacunador en el ciclo. Si se agregan productos nuevos aquí,
-// se suben solos al inventario (sin tocar las existencias que ya cargó la coordinación).
-const CATALOGO_VERSION = 2;
+// Catálogo: SOLO las jeringas Lhaura y sus repuestos, según las láminas que mandó la
+// coordinación (Lhaura-Vet). Cada producto lleva su referencia y su número de pieza.
+const CATALOGO_VERSION = 3;
+const MF = "Repuestos jeringa Metal Flex × 50";
+const FX = "Repuestos jeringa Lhaura Flex";
+const JE = "Jeringas Lhaura";
 const CATALOGO_INICIAL = [
-  // [nombre, categoría, unidad, ¿se devuelve?, foto]
-  ["Jeringa automática metálica 50 ml – aftosa", "Inyectores", "unidad", true, "jeringa"],
-  ["Jeringa automática 20 ml", "Inyectores", "unidad", true, "jeringa"],
-  ["Jeringa automática 5 ml – brucelosis", "Inyectores", "unidad", true, "jeringa"],
-  ["Pistola dosificadora con tubo para frasco", "Inyectores", "unidad", true, "jeringa"],
-  ["Jeringas desechables 5 ml (caja x 100)", "Inyectores", "caja", false, "bio"],
-  ["Kit de empaques (O-rings) jeringa 50 ml", "Repuestos", "kit", false, "repuesto"],
-  ["Kit de empaques (O-rings) jeringa 5 ml", "Repuestos", "kit", false, "repuesto"],
-  ["Émbolo completo", "Repuestos", "unidad", false, "repuesto"],
-  ["Cilindro / barril de vidrio", "Repuestos", "unidad", false, "repuesto"],
-  ["Resorte del émbolo", "Repuestos", "unidad", false, "repuesto"],
-  ["Válvulas de entrada y salida", "Repuestos", "par", false, "repuesto"],
-  ["Tuerca reguladora de dosis", "Repuestos", "unidad", false, "repuesto"],
-  ["Conector de aguja (Luer)", "Repuestos", "unidad", false, "repuesto"],
-  ["Gatillo / mango", "Repuestos", "unidad", false, "repuesto"],
-  ["Manguera de alimentación", "Repuestos", "unidad", false, "repuesto"],
-  ["Aguja de succión para frasco", "Repuestos", "unidad", false, "repuesto"],
-  ["Lubricante de silicona para jeringas", "Repuestos", "frasco", false, "repuesto"],
-  ["Agujas 16G x 1/2\" (caja x 100)", "Agujas", "caja", false, "agujas"],
-  ["Agujas 16G x 3/4\" (caja x 100)", "Agujas", "caja", false, "agujas"],
-  ["Agujas 18G x 1/2\" (caja x 100)", "Agujas", "caja", false, "agujas"],
-  ["Agujas 18G x 1\" (caja x 100)", "Agujas", "caja", false, "agujas"],
-  ["Agujas 20G x 1/2\" terneras (caja x 100)", "Agujas", "caja", false, "agujas"],
-  ["Agujas reutilizables de acero (docena)", "Agujas", "docena", false, "agujas"],
-  ["Vacuna fiebre aftosa (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Vacuna bivalente aftosa-rabia (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Vacuna brucelosis Cepa 19 (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Vacuna brucelosis RB51 (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Vacuna carbón bacteridiano (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Vacuna carbón sintomático (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Diluyente para vacuna (frasco)", "Biológicos", "frasco", false, "frascos"],
-  ["Termo / nevera de icopor para vacunas", "Cadena de frío", "unidad", true, "frio"],
-  ["Nevera rígida de campo", "Cadena de frío", "unidad", true, "frio"],
-  ["Pilas de gel refrigerante", "Cadena de frío", "unidad", false, "frio"],
-  ["Termómetro para nevera", "Cadena de frío", "unidad", true, "frio"],
-  ["Yodopovidona (frasco)", "Desinfección", "frasco", false, "bio"],
-  ["Alcohol antiséptico", "Desinfección", "frasco", false, "bio"],
-  ["Algodón (rollo)", "Desinfección", "rollo", false, "bio"],
-  ["Vaso o recipiente para desinfectar agujas", "Desinfección", "unidad", true, "bio"],
-  ["Guantes de nitrilo (caja)", "Bioseguridad y dotación", "caja", false, "bio"],
-  ["Tapabocas (caja)", "Bioseguridad y dotación", "caja", false, "bio"],
-  ["Guardián para cortopunzantes", "Bioseguridad y dotación", "unidad", false, "bio"],
-  ["Bolsas rojas para residuos", "Bioseguridad y dotación", "paquete", false, "bio"],
-  ["Botas de caucho", "Bioseguridad y dotación", "par", false, "hero1"],
-  ["Overol", "Bioseguridad y dotación", "unidad", false, "hero1"],
-  ["Impermeable / poncho", "Bioseguridad y dotación", "unidad", false, "hero1"],
-  ["Gorra", "Bioseguridad y dotación", "unidad", false, "hero1"],
-  ["Chaleco de identificación", "Bioseguridad y dotación", "unidad", true, "hero1"],
-  ["Linterna", "Bioseguridad y dotación", "unidad", true, "hero1"],
-  ["Pilas AA (par)", "Bioseguridad y dotación", "par", false, "hero1"],
-  ["Repelente", "Bioseguridad y dotación", "frasco", false, "hero1"],
-  ["Bloqueador solar", "Bioseguridad y dotación", "frasco", false, "hero1"],
-  ["Formatos de Registro Único de Vacunación (RUV)", "Registro y marcación", "talonario", false, "marca"],
-  ["Lapiceros", "Registro y marcación", "unidad", false, "marca"],
-  ["Tabla portapapeles", "Registro y marcación", "unidad", true, "marca"],
-  ["Bolsa plástica para documentos", "Registro y marcación", "unidad", false, "marca"],
-  ["Crayón marcador de ganado", "Registro y marcación", "unidad", false, "marca"],
-  ["Pintura en aerosol para marcar ganado", "Registro y marcación", "unidad", false, "marca"],
-  ["Lazo / soga para manejo", "Manejo del ganado", "unidad", true, "inspeccion"],
+  // [nombre, categoría, unidad, ¿se devuelve?, foto, referencia, pieza]
+  ["Jeringa tipo pistola × 50 cc Metal Flex – Sencilla", JE, "unidad", true, "partes/metalflex-0", "10807", ""],
+  ["Jeringa tipo pistola × 50 cc Metal Flex – Completa", JE, "unidad", true, "partes/metalflex-0", "10810", ""],
+  ["Empate luer lock Metal Flex", MF, "unidad", false, "partes/metalflex-1", "11096", "1"],
+  ["Empaque empate Metal Flex", MF, "unidad", false, "partes/metalflex-2", "110115", "2"],
+  ["Cilindro Metal Flex", MF, "unidad", false, "partes/metalflex-3", "11010", "3"],
+  ["Pistón jeringa pistola Metal Flex", MF, "unidad", false, "partes/metalflex-4", "11087", "4"],
+  ["Empaque pistón Metal Flex", MF, "unidad", false, "partes/metalflex-5", "11011", "5"],
+  ["Felpa lubricación Metal Flex", MF, "unidad", false, "partes/metalflex-6", "110245", "6"],
+  ["Tuerca casquillo guía pistola", MF, "unidad", false, "partes/metalflex-7", "11012", "7"],
+  ["Empuñadura fija pistola", MF, "unidad", false, "partes/metalflex-8", "11013", "8"],
+  ["Casquillo guía pistola", MF, "unidad", false, "partes/metalflex-9", "11014", "9"],
+  ["O ring nitrilo 011", MF, "unidad", false, "partes/metalflex-10", "110132", "10"],
+  ["Dosificador estriado pistola", MF, "unidad", false, "partes/metalflex-11", "11016", "11"],
+  ["Estrella dosificadora pistola", MF, "unidad", false, "partes/metalflex-12", "11017", "12"],
+  ["Chapola pistola", MF, "unidad", false, "partes/metalflex-13", "11018", "13"],
+  ["Tornillo central pistola", MF, "unidad", false, "partes/metalflex-14", "11019", "14"],
+  ["Resorte central L-9", MF, "unidad", false, "partes/metalflex-15", "11020", "15"],
+  ["Empuñadura móvil pistola", MF, "unidad", false, "partes/metalflex-16", "11021", "16"],
+  ["Resorte de uña L-13", MF, "unidad", false, "partes/metalflex-17", "11022", "17"],
+  ["Eje de uña pistola", MF, "unidad", false, "partes/metalflex-18", "11023", "18"],
+  ["Uña impulsadora pistola", MF, "unidad", false, "partes/metalflex-19", "11024", "19"],
+  ["Extensión flexible", MF, "unidad", false, "partes/lamina-metalflex", "11055", ""],
+  ["Tensilato", MF, "unidad", false, "partes/lamina-metalflex", "11025", ""],
+  ["Empate luer lock Flex", FX, "unidad", false, "partes/flex-1", "11001", "1"],
+  ["Empaque empate luer lock Flex", FX, "unidad", false, "partes/flex-2", "11002", "2"],
+  ["Cilindro Lhaura Flex × 10", FX, "unidad", false, "partes/flex-3", "11003", "3"],
+  ["Cilindro Lhaura Flex × 20", FX, "unidad", false, "partes/flex-3", "11015", "3"],
+  ["Cilindro Lhaura Flex × 30", FX, "unidad", false, "partes/flex-3", "110381", "3"],
+  ["Cilindro Lhaura Flex × 50", FX, "unidad", false, "partes/flex-3", "11067", "3"],
+  ["Empaque pistón Flex × 10", FX, "unidad", false, "partes/flex-4", "11004", "4"],
+  ["Empaque pistón Flex × 20", FX, "unidad", false, "partes/flex-4", "11063", "4"],
+  ["Empaque pistón Flex × 50 / 30", FX, "unidad", false, "partes/flex-4", "11068", "4"],
+  ["Pistón metálico × 10", FX, "unidad", false, "partes/flex-5", "11005", "5"],
+  ["Pistón metálico × 20", FX, "unidad", false, "partes/flex-5", "110119", "5"],
+  ["Pistón Flex × 50 / 30", FX, "unidad", false, "partes/flex-5", "11069", "5"],
+  ["Dosificador Flex × 10", FX, "unidad", false, "partes/flex-6", "11008", "6"],
+  ["Dosificador Flex × 20", FX, "unidad", false, "partes/flex-6", "11066", "6"],
+  ["Dosificador Flex × 30", FX, "unidad", false, "partes/flex-6", "110382", "6"],
+  ["Dosificador Flex × 50", FX, "unidad", false, "partes/flex-6", "11071", "6"],
+  ["Tapa Flex × 10", FX, "unidad", false, "partes/flex-7", "11006", "7"],
+  ["Tapa Flex × 20", FX, "unidad", false, "partes/flex-7", "11065", "7"],
+  ["Tapa Flex × 50 / 30", FX, "unidad", false, "partes/flex-7", "11070", "7"],
+  ["Tuerca dosificadora Flex", FX, "unidad", false, "partes/flex-8", "11007", "8"],
+  ["Chapola Flex", FX, "unidad", false, "partes/flex-9", "11009", "9"],
 ];
-
-const nuevoProd = ([nombre, categoria, unidad, retornable, foto], i) => ({
-  id: "p" + (i + 1), nombre, categoria, unidad, retornable, foto, stock: 0, minimo: 0, activo: true,
+const nuevoProd = ([nombre, categoria, unidad, retornable, foto, ref, pieza]) => ({
+  id: "r" + ref, nombre, categoria, unidad, retornable, foto, ref, pieza, stock: 0, minimo: 0, activo: true,
 });
-const norm = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 async function getInv(s) {
   let inv = await s.get("inv");
-  if (!inv) {
-    inv = CATALOGO_INICIAL.map(nuevoProd);
-    await s.setJSON("inv", inv);
-    await s.setJSON("catv", { v: CATALOGO_VERSION });
-  } else if (((await s.get("catv")) || {}).v !== CATALOGO_VERSION) {
-    // agrega lo que falte del catálogo; los productos de la versión 1 se renombran solos
-    const v1 = { p1: 0, p2: 2, p3: 3, p4: 5, p5: 7, p6: 8, p7: 9, p8: 10, p9: 14, p10: 11, p11: 17, p12: 20, p13: 23, p14: 24, p15: 25, p16: 27, p17: 30, p18: 32, p19: 33, p20: 38, p21: 36, p22: 35, p23: 40, p24: 55, p25: 51 };
-    const nombresV1 = ["Jeringa automática (inyector) 50 ml", "Jeringa automática (inyector) 5 ml – brucelosis", "Pistola dosificadora con tubo para frasco", "Kit de empaques (O-rings) para inyector", "Émbolo de repuesto", "Cilindro / barril de repuesto", "Resorte de repuesto", "Válvulas de entrada y salida", "Manguera de alimentación", "Tuerca reguladora de dosis", "Agujas 16G x 1/2\" (caja x 100)", "Agujas 18G x 1\" (caja x 100)", "Vacuna fiebre aftosa (frasco)", "Vacuna bivalente aftosa-rabia (frasco)", "Vacuna brucelosis (frasco)", "Vacuna carbón (frasco)", "Nevera de icopor / termo para vacunas", "Pilas de gel refrigerante", "Termómetro para nevera", "Guantes de nitrilo (caja)", "Algodón (rollo)", "Alcohol antiséptico", "Guardián para cortopunzantes", "Crayón marcador de ganado", "Formatos de registro de vacunación (RUV)"];
-    for (const p of inv) {
-      const i = nombresV1.indexOf(p.nombre);
-      if (i >= 0 && v1["p" + (i + 1)] !== undefined && p.id === "p" + (i + 1)) {
-        const [nombre, categoria, unidad, retornable, foto] = CATALOGO_INICIAL[v1[p.id]];
-        Object.assign(p, { nombre, categoria, unidad, retornable, foto });
-      }
-    }
-    const tiene = new Set(inv.map((p) => norm(p.nombre)));
-    CATALOGO_INICIAL.forEach((c, i) => {
-      if (tiene.has(norm(c[0]))) return;
-      const p = nuevoProd(c, i);
-      p.id = "c" + (i + 1);
-      inv.push(p);
+  if (!inv || ((await s.get("catv")) || {}).v !== CATALOGO_VERSION) {
+    // Versión 3: el inventario queda SOLO con las jeringas y repuestos Lhaura de las láminas.
+    // Si ya había existencias cargadas de alguno de estos productos (misma referencia), se conservan.
+    const antes = new Map((inv || []).filter((p) => p.ref).map((p) => [p.ref, p]));
+    inv = CATALOGO_INICIAL.map((c) => {
+      const p = nuevoProd(c), viejo = antes.get(p.ref);
+      if (viejo) Object.assign(p, { stock: viejo.stock, minimo: viejo.minimo, activo: viejo.activo });
+      return p;
     });
-    const orden = new Map(CATALOGO_INICIAL.map((c, i) => [norm(c[0]), i]));
-    inv.sort((a, b) => (orden.get(norm(a.nombre)) ?? 999) - (orden.get(norm(b.nombre)) ?? 999));
     await s.setJSON("inv", inv);
     await s.setJSON("catv", { v: CATALOGO_VERSION });
   }
@@ -196,7 +168,7 @@ const acciones = {
   async inicio(s) {
     const [inv, cfg] = await Promise.all([getInv(s), getCfg(s)]);
     return {
-      catalogo: inv.filter((p) => p.activo).map((p) => ({ id: p.id, nombre: p.nombre, categoria: p.categoria, unidad: p.unidad, foto: p.foto, retornable: p.retornable, disponibilidad: disponibilidad(p) })),
+      catalogo: inv.filter((p) => p.activo).map((p) => ({ id: p.id, nombre: p.nombre, categoria: p.categoria, unidad: p.unidad, foto: p.foto, ref: p.ref || "", pieza: p.pieza || "", retornable: p.retornable, disponibilidad: disponibilidad(p) })),
       avisos: (cfg.avisos || []).slice(0, 12),
       coordinador: cfg.coordinador,
       whatsapp: cfg.whatsapp,
@@ -250,7 +222,7 @@ const acciones = {
       const p = inv.find((x) => x.id === it.id && x.activo);
       const cantidad = num(it.cantidad);
       if (!p || cantidad <= 0 || cantidad > 999) return null;
-      return { id: p.id, nombre: p.nombre, unidad: p.unidad, cantidad, entregado: 0 };
+      return { id: p.id, nombre: p.nombre, ref: p.ref || "", unidad: p.unidad, cantidad, entregado: 0 };
     }).filter(Boolean);
     if (!items.length) throw new Fallo("Agregue al menos un producto al pedido");
     const p = {
@@ -334,7 +306,7 @@ const acciones = {
       inv.push(p);
       if (num(d.stock) > 0) { p.stock = num(d.stock); await movimiento(s, { producto: nombre, tipo: "entrada", cantidad: p.stock, nota: "Stock inicial" }); }
     }
-    Object.assign(p, { nombre, categoria: clean(d.categoria, 40) || "Otros", unidad: clean(d.unidad, 20) || "unidad", minimo: Math.max(0, num(d.minimo)), retornable: !!d.retornable, foto: clean(d.foto, 20) || "repuesto", activo: d.activo !== false });
+    Object.assign(p, { nombre, categoria: clean(d.categoria, 40) || "Otros", unidad: clean(d.unidad, 20) || "unidad", ref: clean(d.ref, 20), pieza: clean(d.pieza, 6), minimo: Math.max(0, num(d.minimo)), retornable: !!d.retornable, foto: clean(d.foto, 40) || "partes/lamina-metalflex", activo: d.activo !== false });
     await s.setJSON("inv", inv);
     return { inventario: inv };
   },

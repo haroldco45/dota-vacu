@@ -102,7 +102,7 @@ function pintarCatalogo() {
     return `<div class="prod ${c ? "elegido" : ""}" data-id="${p.id}">
       <div class="ft">${img(p.foto, p.nombre)}<span class="pill p-${p.disponibilidad}">${est(p.disponibilidad)}</span></div>
       <div class="cuerpo"><h3>${esc(p.nombre)}</h3>
-        <div class="meta">${esc(p.categoria)} · ${t("por")} ${esc(p.unidad)}${p.retornable ? " · " + t("retornable") : ""}</div>
+        <div class="meta">${p.ref ? `<b>${t("ref")} ${esc(p.ref)}</b>` : ""}${p.pieza ? ` · ${t("pieza")} ${esc(p.pieza)}` : ""}${p.retornable ? " · " + t("retornable") : ""}</div>
         <div class="paso"><button data-menos="${p.id}" aria-label="-">−</button><input data-cant="${p.id}" inputmode="numeric" value="${c}"><button class="mas" data-mas="${p.id}" aria-label="+">+</button></div>
       </div></div>`;
   }).join("") || `<div class="tarjeta vacio">${t("sinProductos")}</div>`;
@@ -130,7 +130,7 @@ function pintarPedidos() {
     <div class="cab"><div><h3>${t("pedido")} ${esc(p.id.slice(-6).toUpperCase())}</h3><small class="sub">${fecha(p.creado)}</small></div>
       <div class="mini">${p.urgencia === "urgente" ? `<span class="pill p-urgente">${t("urgente")}</span>` : ""}<span class="pill p-${p.estado}">${est(p.estado)}</span></div></div>
     <div class="ruta">${[1, 2, 3, 4].map((n) => `<i class="${pasos(p.estado) >= n ? "on" : ""}"></i>`).join("")}</div>
-    <div class="items">${p.items.map((i) => `<div><span>${esc(i.nombre)}</span><b>${p.estado === "despachado" || p.estado === "entregado" ? i.entregado + " / " : ""}${i.cantidad} ${esc(i.unidad)}</b></div>`).join("")}</div>
+    <div class="items">${p.items.map((i) => `<div><span>${esc(i.nombre)}${i.ref ? ` <small class="sub">Ref. ${esc(i.ref)}</small>` : ""}</span><b>${p.estado === "despachado" || p.estado === "entregado" ? i.entregado + " / " : ""}${i.cantidad} ${esc(i.unidad)}</b></div>`).join("")}</div>
     ${p.respuesta ? `<div class="aviso-card"><small>${esc(S.coordinador || t("coordinacion"))}</small><p>${esc(p.respuesta)}</p></div>` : ""}
     ${p.estado === "pendiente" ? `<button class="btn linea chico" data-cancelar="${p.id}">${t("cancelarPedido")}</button>` : ""}
   </div>`).join("") : `<div class="tarjeta vacio">${t("sinPedidos")}</div>`;
@@ -195,7 +195,7 @@ $("#f-ingreso").addEventListener("submit", (e) => { e.preventDefault(); enviarFo
 function abrirHoja() {
   if (!S.vac) { aviso(t("primeroIngrese"), "error"); ir("inicio"); setTimeout(() => $("#zona-acceso").scrollIntoView({ behavior: "smooth" }), 300); return; }
   const items = Object.entries(S.carrito).map(([id, n]) => [S.catalogo.find((p) => p.id === id), n]).filter(([p]) => p);
-  $("#resumen").innerHTML = items.map(([p, n]) => `<div class="lin"><span>${esc(p.nombre)}</span><b>${n} ${esc(p.unidad)}</b></div>`).join("");
+  $("#resumen").innerHTML = items.map(([p, n]) => `<div class="lin"><span>${esc(p.nombre)}${p.ref ? ` <small class="sub">Ref. ${esc(p.ref)}</small>` : ""}</span><b>${n} ${esc(p.unidad)}</b></div>`).join("");
   if (!$("#entrega").value && S.vac.vereda) $("#entrega").value = S.vac.vereda + (S.vac.municipio ? ", " + S.vac.municipio : "");
   $("#velo").classList.add("on");
 }
@@ -210,7 +210,7 @@ async function enviar() {
     if (S.whatsapp) {
       const p = r.pedido;
       const txt = `${t("waPedido")} ${p.id.slice(-6).toUpperCase()}\n${S.vac.nombre} · ${S.vac.municipio || ""} ${S.vac.vereda || ""}\n` +
-        p.items.map((i) => `- ${i.cantidad} ${i.unidad} · ${i.nombre}`).join("\n") + (p.urgencia === "urgente" ? `\n${t("urgente").toUpperCase()}` : "") + (p.nota ? `\n${p.nota}` : "");
+        p.items.map((i) => `- ${i.cantidad} ${i.unidad} · ${i.nombre}${i.ref ? " (Ref. " + i.ref + ")" : ""}`).join("\n") + (p.urgencia === "urgente" ? `\n${t("urgente").toUpperCase()}` : "") + (p.nota ? `\n${p.nota}` : "");
       if (confirm(t("avisarWa"))) window.open(wa(S.whatsapp, txt), "_blank");
     }
     await cargar(true); pintarCatalogo(); ir("pedidos");

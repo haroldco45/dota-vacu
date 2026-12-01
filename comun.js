@@ -27,18 +27,11 @@ const FOTOS = {
   brahman: ["CSIRO_ScienceImage_2643_A_Brahman_Bull.jpg", "CSIRO"],
   ternera: ["Brahman_cow_&_calf.jpg", "Wikimedia Commons"],
   bufalo: ["Water-buffalo.jpg", "Cornellier"],
-  inspeccion: ["Cattle_inspected_for_ticks.jpg", "Wikimedia Commons"],
-  jeringa: ["Old_Russian_Veterinary_Hypodermic_Syringe.jpg", "Wikimedia Commons"],
-  repuesto: ["Objektfotografie_in_Styrobox-Glaskolbenspritze-12.jpg", "Wikimedia Commons"],
-  agujas: ["HypodermicNeedles.jpg", "Wikimedia Commons"],
-  frascos: ["Needles_and_bottle_(39936947401).jpg", "Wikimedia Commons"],
-  frio: ["BioFarma_vaccine_vials_Bandung.jpg", "Wikimedia Commons"],
-  bio: ["Syringe_Needle_IV.jpg", "Wikimedia Commons"],
-  marca: ["Cattle_inspected_for_ticks.jpg", "Wikimedia Commons"],
 };
 const remota = (k) => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent((FOTOS[k] || FOTOS.hero1)[0]) + "?width=1200";
-function fotoURL(k) { return "img/" + (FOTOS[k] ? k : "hero1") + ".jpg"; }
+function fotoURL(k) { return String(k).startsWith("partes/") ? "img/" + k + ".jpg" : "img/" + (FOTOS[k] ? k : "hero1") + ".jpg"; }
 function img(k, alt = "", cls = "") {
+  if (String(k).startsWith("partes/")) return `<img class="${cls}" src="${fotoURL(k)}" alt="${esc(alt)}" loading="lazy">`;
   return `<img class="${cls}" src="${fotoURL(k)}" alt="${esc(alt)}" loading="lazy" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='${remota(k)}'}">`;
 }
 
